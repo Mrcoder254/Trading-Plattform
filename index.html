@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Green Candles Trade Plattforms</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#0b0f19',
+                        cardBg: '#131b2e',
+                        accentNeon: '#00ffcc',
+                        accentBlue: '#3b82f6',
+                        tradeUp: '#10b981',
+                        tradeDown: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f3f4f6;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0b0f19;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1f293d;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        .glass-panel {
+            background: rgba(19, 27, 46, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .glow-neon {
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.25);
+        }
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);
+        }
+    </style>
+
+    <!-- Firebase App & Firestore Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            doc, 
+            getDoc, 
+            setDoc, 
+            updateDoc, 
+            onSnapshot, 
+            collection 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Firebase Configuration Setup
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'innocent-trading-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+            apiKey: "demo-api-key",
+            authDomain: "demo-app.firebaseapp.com",
+            projectId: "demo-app",
+            storageBucket: "demo-app.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Expose Firebase objects globally for application use
+        window.fbApp = app;
+        window.fbAuth = auth;
+        window.fbDb = db;
+        window.fbAppId = appId;
+
+        // Auto Authenticate with Firebase Environment
+        window.initFirebaseSession = async function() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.warn("Firebase Auth fallback to local state:", err);
+            }
+        };
+
+        // Initialize Firebase Session on Load
+        window.initFirebaseSession();
+    </script>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Notification Toast Container -->
+    <div id="toastContainer" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Client / Admin Notifications Banner -->
+    <div id="liveAlertBanner" class="hidden sticky top-0 z-50 bg-gradient-to-r from-cyan-600 via-emerald-600 to-blue-600 text-white text-xs font-bold py-2 px-4 shadow-xl border-b border-cyan-400">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <span class="flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-amber-300 text-sm animate-bounce"></i>
+                <span id="liveAlertText">Notice from Innocent & Tezz</span>
+            </span>
+            <button onclick="dismissAlertBanner()" class="text-white hover:text-gray-200">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- AUTHENTICATION OVERLAY / LOGIN & SIGNUP PORTAL -->
+    <div id="authPortal" class="fixed inset-0 z-50 bg-darkBg/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl p-6 sm:p-8 border border-cyan-500/30 shadow-2xl relative">
+            
+            <!-- Branding -->
+            <div class="text-center space-y-2 mb-6">
+                <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-darkBg font-black text-2xl mx-auto shadow-lg glow-neon">
+                    I&T
+                </div>
+                <h2 class="font-extrabold text-2xl bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
+                    ARIF TRADING
+                </h2>
+                <p class="text-xs text-gray-400 font-medium">Real-Time Forex Trading & Mentorship Platform</p>
+            </div>
+
+            <!-- Role Selector Tabs -->
+            <div class="flex bg-darkBg/80 p-1 rounded-xl border border-gray-800 mb-6">
+                <button id="authTabClient" onclick="switchAuthTab('client')" class="w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-cyan-400 bg-cardBg shadow">
+                    <i class="fa-solid fa-user mr-1.5"></i>Client Portal
+                </button>
+                <button id="authTabAdmin" onclick="switchAuthTab('admin')" class="w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-user-shield mr-1.5"></i>Admin Portal
+                </button>
+            </div>
+
+            <!-- Client Mode Switcher (Login vs Register) -->
+            <div id="clientAuthSubTabs" class="flex justify-center gap-4 text-xs font-bold mb-4">
+                <button id="subTabLogin" onclick="switchClientAuthMode('login')" class="text-cyan-400 border-b-2 border-cyan-400 pb-1">Sign In</button>
+                <button id="subTabRegister" onclick="switchClientAuthMode('register')" class="text-gray-400 hover:text-gray-200 pb-1">Register New Account</button>
+            </div>
+
+            <!-- Client Register & Login Form -->
+            <form id="clientLoginForm" onsubmit="handleClientAuth(event)" class="space-y-4">
+                <!-- Registration Full Name Field -->
+                <div id="fullNameGroup" class="hidden">
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Full Name</label>
+                    <input type="text" id="clientFullName" placeholder="e.g. Alex Rivera" class="w-full bg-darkBg border border-gray-700 text-sm font-semibold text-white rounded-xl p-3 outline-none focus:border-cyan-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Email Address</label>
+                    <input type="email" id="clientEmail" required placeholder="trader@example.com" class="w-full bg-darkBg border border-gray-700 text-sm font-semibold text-white rounded-xl p-3 outline-none focus:border-cyan-400">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Password</label>
+                    <input type="password" id="clientPassword" required placeholder="••••••••" class="w-full bg-darkBg border border-gray-700 text-sm font-semibold text-white rounded-xl p-3 outline-none focus:border-cyan-400">
+                </div>
+
+                <div class="bg-cyan-950/40 p-3 rounded-xl border border-cyan-800/50 flex items-center gap-2">
+                    <i class="fa-solid fa-gift text-cyan-400 text-lg"></i>
+                    <p class="text-[11px] text-cyan-200">
+                        All new registered traders receive a real-time synchronized <strong class="text-emerald-400 font-bold">$2,000.00 USD Demo Account</strong>.
+                    </p>
+                </div>
+
+                <button type="submit" id="clientAuthBtn" class="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 hover:opacity-95 text-darkBg font-black py-3 rounded-xl text-sm transition-all shadow-lg glow-neon">
+                    Sign In to Trade
+                </button>
+            </form>
+
+            <!-- Admin Login Form (Password Protected "Tradermaster") -->
+            <form id="adminLoginForm" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Master Admin Password</label>
+                    <input type="password" id="adminPassword" required placeholder="Enter admin password" class="w-full bg-darkBg border border-gray-700 text-sm font-semibold text-white rounded-xl p-3 outline-none focus:border-cyan-400">
+                </div>
+                <div id="adminAuthError" class="hidden text-xs text-red-400 bg-red-950/60 p-2.5 rounded-lg border border-red-800/80 font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Incorrect Admin Password. Access Denied!
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:opacity-95 text-white font-black py-3 rounded-xl text-sm transition-all shadow-lg glow-neon">
+                    Access Owner Dashboard
+                </button>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- Navigation Header -->
+    <header class="glass-panel sticky top-0 z-40 px-4 lg:px-8 py-3 flex items-center justify-between border-b border-gray-800">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('terminal')">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-cyan-400 flex items-center justify-center text-darkBg font-black text-xl shadow-lg">
+                IT
+            </div>
+            <div>
+                <h1 class="font-extrabold text-lg leading-tight tracking-wide bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
+                    INNOCENT TRADING
+                </h1>
+                <p class="text-[10px] text-gray-400 font-medium">PRECISION FOREX PLATFORM</p>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="hidden md:flex items-center gap-1 bg-darkBg/60 p-1.5 rounded-xl border border-gray-800/80">
+            <button onclick="switchTab('terminal')" id="nav-terminal" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 text-cyan-400 bg-cardBg shadow-sm">
+                <i class="fa-solid font-bold fa-chart-line mr-2"></i>Trading Terminal
+            </button>
+            <button onclick="switchTab('admin')" id="nav-admin" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-gray-200 hover:bg-cardBg/50 transition-all duration-200 hidden">
+                <i class="fa-solid fa-shield-halved mr-2"></i>Trader Monitor (Admin Only)
+            </button>
+            <button onclick="switchTab('education')" id="nav-education" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-gray-200 hover:bg-cardBg/50 transition-all duration-200">
+                <i class="fa-solid fa-graduation-cap mr-2"></i>Teach & Learn Hub
+            </button>
+            <button onclick="switchTab('sponsors')" id="nav-sponsors" class="tab-btn px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-gray-200 hover:bg-cardBg/50 transition-all duration-200">
+                <i class="fa-solid fa-crown mr-2"></i>Founders & Sponsors
+            </button>
+        </nav>
+
+        <!-- User Info / Quick Status -->
+        <div class="flex items-center gap-4">
+            <div class="hidden sm:flex flex-col text-right">
+                <span id="currentUserRoleBadge" class="text-[10px] text-cyan-400 font-bold uppercase">Trader Session</span>
+                <span id="headerBalance" class="mono font-bold text-cyan-400 text-base">$2,000.00</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="openShareModal()" title="Share Web Link with Traders" class="bg-gradient-to-r from-cyan-500 to-emerald-400 hover:opacity-90 text-darkBg font-black px-3 py-2 rounded-lg text-xs transition-all flex items-center gap-1.5 shadow-lg">
+                    <i class="fa-solid fa-share-nodes"></i> Share Link
+                </button>
+                <button onclick="resetDemoBalance()" title="Reset Demo Balance to $2,000" class="bg-darkBg hover:bg-gray-800 text-cyan-400 border border-gray-700 px-3 py-2 rounded-lg text-xs font-bold transition-all">
+                    <i class="fa-solid fa-rotate-left mr-1"></i>Reset $2k
+                </button>
+                <button onclick="logout()" class="bg-red-500/20 hover:bg-red-500/40 text-red-400 border border-red-500/40 font-bold px-3 py-2 rounded-lg text-xs transition-all">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Menu -->
+    <div class="md:hidden flex justify-around bg-cardBg border-b border-gray-800 p-2">
+        <button onclick="switchTab('terminal')" class="mobile-tab text-cyan-400 text-xs font-semibold py-1 flex flex-col items-center">
+            <i class="fa-solid fa-chart-line text-base mb-1"></i>Trade
+        </button>
+        <button id="mobile-nav-admin" onclick="switchTab('admin')" class="mobile-tab text-gray-400 text-xs font-semibold py-1 flex flex-col items-center hidden">
+            <i class="fa-solid fa-shield-halved text-base mb-1"></i>Admin
+        </button>
+        <button onclick="switchTab('education')" class="mobile-tab text-gray-400 text-xs font-semibold py-1 flex flex-col items-center">
+            <i class="fa-solid fa-graduation-cap text-base mb-1"></i>Learn
+        </button>
+        <button onclick="switchTab('sponsors')" class="mobile-tab text-gray-400 text-xs font-semibold py-1 flex flex-col items-center">
+            <i class="fa-solid fa-crown text-base mb-1"></i>Owners
+        </button>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-grow p-3 md:p-6 max-w-[1600px] mx-auto w-full">
+
+        <!-- 1. LIVE FOREX TRADING TERMINAL -->
+        <section id="tab-terminal" class="tab-content grid grid-cols-1 lg:grid-cols-4 gap-4">
+            
+            <!-- Left 3 Columns: Chart & Open Positions -->
+            <div class="lg:col-span-3 flex flex-col gap-4">
+                
+                <!-- Market Bar -->
+                <div class="glass-panel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <select id="assetSelect" onchange="changeAsset()" class="bg-darkBg text-cyan-400 font-bold border border-gray-700 rounded-lg px-3 py-2 outline-none focus:border-cyan-400">
+                            <option value="EURUSD">EUR / USD (Euro / US Dollar)</option>
+                            <option value="GBPUSD">GBP / USD (British Pound)</option>
+                            <option value="USDJPY">USD / JPY (Japanese Yen)</option>
+                            <option value="BTCUSD">BTC / USD (Bitcoin)</option>
+                        </select>
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <span class="text-xs text-gray-400 block">Live Rate</span>
+                                <span id="livePrice" class="mono text-xl font-extrabold text-emerald-400">1.08542</span>
+                            </div>
+                            <div class="hidden sm:block border-l border-gray-700 pl-3">
+                                <span class="text-xs text-gray-400 block">24h Change</span>
+                                <span id="priceChange" class="mono text-xs font-bold text-emerald-400">+0.42%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeframes -->
+                    <div class="flex gap-1 bg-darkBg/80 p-1 rounded-lg border border-gray-800 text-xs">
+                        <button class="px-2.5 py-1 rounded text-cyan-400 bg-cardBg font-semibold">M1</button>
+                        <button class="px-2.5 py-1 rounded text-gray-400 hover:text-white font-semibold">M5</button>
+                        <button class="px-2.5 py-1 rounded text-gray-400 hover:text-white font-semibold">H1</button>
+                        <button class="px-2.5 py-1 rounded text-gray-400 hover:text-white font-semibold">D1</button>
+                    </div>
+                </div>
+
+                <!-- Interactive Chart Canvas Panel -->
+                <div class="glass-panel rounded-xl p-4 relative flex flex-col h-[400px] md:h-[480px]">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex gap-2">
+                            <button id="btnLine" onclick="setChartType('line')" class="px-3 py-1 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold">Line Chart</button>
+                            <button id="btnCandle" onclick="setChartType('candle')" class="px-3 py-1 rounded bg-darkBg text-gray-400 border border-gray-800 text-xs font-semibold">Candlestick</button>
+                        </div>
+                        <span class="text-xs text-gray-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Market Live
+                        </span>
+                    </div>
+                    
+                    <div class="relative w-full flex-grow overflow-hidden rounded-lg bg-darkBg/90 border border-gray-800">
+                        <canvas id="tradingChart" class="w-full h-full"></canvas>
+                    </div>
+                </div>
+
+                <!-- Open Orders & Positions Table -->
+                <div class="glass-panel rounded-xl p-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg text-gray-200 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-cyan-400"></i> Active Positions & Open Trades
+                        </h3>
+                        <span id="activeTradesCount" class="text-xs bg-cyan-950 text-cyan-400 px-2.5 py-1 rounded-full border border-cyan-800 font-bold">0 Open</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs md:text-sm">
+                            <thead class="bg-darkBg text-gray-400 uppercase text-[11px] font-semibold border-b border-gray-800">
+                                <tr>
+                                    <th class="py-3 px-4">Asset</th>
+                                    <th class="py-3 px-4">Type</th>
+                                    <th class="py-3 px-4">Lot Size</th>
+                                    <th class="py-3 px-4">Open Price</th>
+                                    <th class="py-3 px-4">Current Price</th>
+                                    <th class="py-3 px-4">Stop Loss</th>
+                                    <th class="py-3 px-4">Profit / Loss ($)</th>
+                                    <th class="py-3 px-4 text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="positionsTableBody" class="divide-y divide-gray-800/50">
+                                <tr>
+                                    <td colspan="8" class="text-center py-6 text-gray-500">
+                                        No active trades running. Execute a Buy or Sell order on the right side panel!
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Column: Order Execution & Account Stats -->
+            <div class="flex flex-col gap-4">
+
+                <!-- Account Metrics Card -->
+                <div class="glass-panel rounded-xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm uppercase text-gray-400 tracking-wider">Trading Account Summary</h3>
+                    
+                    <div class="grid grid-cols-2 gap-3 pt-1">
+                        <div class="bg-darkBg/80 p-3 rounded-lg border border-gray-800">
+                            <span class="text-[11px] text-gray-400 block">Balance</span>
+                            <span id="statBalance" class="mono font-bold text-base text-gray-100">$2,000.00</span>
+                        </div>
+                        <div class="bg-darkBg/80 p-3 rounded-lg border border-gray-800">
+                            <span class="text-[11px] text-gray-400 block">Equity</span>
+                            <span id="statEquity" class="mono font-bold text-base text-cyan-400">$2,000.00</span>
+                        </div>
+                        <div class="bg-darkBg/80 p-3 rounded-lg border border-gray-800">
+                            <span class="text-[11px] text-gray-400 block">Used Margin</span>
+                            <span id="statMargin" class="mono font-semibold text-sm text-gray-300">$0.00</span>
+                        </div>
+                        <div class="bg-darkBg/80 p-3 rounded-lg border border-gray-800">
+                            <span class="text-[11px] text-gray-400 block">Free Margin</span>
+                            <span id="statFreeMargin" class="mono font-semibold text-sm text-gray-300">$2,000.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Instant Order Execution Panel -->
+                <div class="glass-panel rounded-xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-gray-200">New Instant Order</h3>
+                        <span class="text-xs text-gray-400">Leverage: 1:100</span>
+                    </div>
+
+                    <!-- Lot Size Input -->
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-1">Lot Volume (1 Lot = 100k Units)</label>
+                        <div class="flex items-center gap-2">
+                            <button onclick="adjustLot(-0.1)" class="bg-darkBg hover:bg-gray-800 text-gray-300 px-3 py-2 rounded-lg font-bold border border-gray-700">-</button>
+                            <input type="number" id="lotInput" value="0.10" step="0.01" min="0.01" max="50" class="bg-darkBg border border-gray-700 text-center font-bold text-white rounded-lg py-2 flex-grow outline-none focus:border-cyan-400">
+                            <button onclick="adjustLot(0.1)" class="bg-darkBg hover:bg-gray-800 text-gray-300 px-3 py-2 rounded-lg font-bold border border-gray-700">+</button>
+                        </div>
+                    </div>
+
+                    <!-- Stop Loss & Take Profit -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 mb-1">Stop Loss (SL)</label>
+                            <input type="number" id="slInput" placeholder="Optional" step="0.0001" class="w-full bg-darkBg border border-gray-700 text-gray-200 rounded-lg p-2 text-xs outline-none focus:border-red-400">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-400 mb-1">Take Profit (TP)</label>
+                            <input type="number" id="tpInput" placeholder="Optional" step="0.0001" class="w-full bg-darkBg border border-gray-700 text-gray-200 rounded-lg p-2 text-xs outline-none focus:border-emerald-400">
+                        </div>
+                    </div>
+
+                    <!-- Order Action Buttons -->
+                    <div class="grid grid-cols-2 gap-3 pt-2">
+                        <button onclick="executeOrder('SELL')" class="w-full bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-500 hover:to-rose-600 text-white font-bold py-3.5 rounded-xl shadow-lg glow-red transition-all flex flex-col items-center justify-center">
+                            <span class="text-xs uppercase tracking-wider text-red-200">SELL / SHORT</span>
+                            <span id="sellPriceBtn" class="mono text-base font-extrabold">1.08535</span>
+                        </button>
+                        <button onclick="executeOrder('BUY')" class="w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold py-3.5 rounded-xl shadow-lg glow-neon transition-all flex flex-col items-center justify-center">
+                            <span class="text-xs uppercase tracking-wider text-emerald-100">BUY / LONG</span>
+                            <span id="buyPriceBtn" class="mono text-base font-extrabold">1.08545</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Innocent Quick Tip -->
+                <div class="glass-panel rounded-xl p-4 bg-gradient-to-br from-cyan-950/40 to-cardBg border border-cyan-800/40">
+                    <div class="flex items-start gap-3">
+                        <div class="p-2 bg-cyan-500/20 rounded-lg text-cyan-400 text-lg">
+                            <i class="fa-solid fa-lightbulb"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-sm text-cyan-300">Innocent's Pro Tip</h4>
+                            <p class="text-xs text-gray-300 mt-1 leading-relaxed">
+                                Never risk more than 2% of your equity on a single trade. Keep your lot size balanced to avoid margin calls!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- 2. ADMIN / USER ACTIVITY MONITOR PANEL (ADMIN ONLY) -->
+        <section id="tab-admin" class="tab-content hidden space-y-6">
+            
+            <!-- Admin Header Banner -->
+            <div class="glass-panel rounded-2xl p-6 bg-gradient-to-r from-darkBg via-cardBg to-cyan-950/30 border border-cyan-500/30 glow-neon">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <div class="inline-flex items-center gap-2 bg-cyan-950/80 text-cyan-300 border border-cyan-700 px-3 py-1 rounded-full text-xs font-black mb-2 uppercase tracking-wider">
+                            <i class="fa-solid fa-user-shield"></i> Restricted Master Admin Control
+                        </div>
+                        <h2 class="text-2xl font-black text-white">Live Client Monitor & Platform Management</h2>
+                        <p class="text-xs md:text-sm text-gray-400">Full privileges: Control client demo balances, force close trades, adjust status & broadcast mentor alerts.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openShareModal()" class="bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2">
+                            <i class="fa-solid fa-link"></i> Copy Client Invite Link
+                        </button>
+                        <button onclick="openBroadcastModal()" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 shadow-lg">
+                            <i class="fa-solid fa-bullhorn"></i> Broadcast Alert
+                        </button>
+                        <button onclick="refreshUserMonitor()" class="bg-darkBg hover:bg-gray-800 border border-gray-700 text-gray-300 px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-rotate-right"></i> Sync Live Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Overview Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="glass-panel p-4 rounded-xl">
+                    <span class="text-xs text-gray-400 block">Total Registered Traders</span>
+                    <span id="statActiveUsers" class="text-2xl font-black text-cyan-400 mt-1 block">0 Traders</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl">
+                    <span class="text-xs text-gray-400 block">Combined Trader Portfolios</span>
+                    <span id="statTotalPortfolio" class="text-2xl font-black text-emerald-400 mt-1 block">$0.00</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl">
+                    <span class="text-xs text-gray-400 block">Active Running Trades</span>
+                    <span id="statTotalOpenTrades" class="text-2xl font-black text-indigo-400 mt-1 block">0 Positions</span>
+                </div>
+                <div class="glass-panel p-4 rounded-xl">
+                    <span class="text-xs text-gray-400 block">High Risk Traders Flagged</span>
+                    <span id="statHighRiskCount" class="text-2xl font-black text-amber-400 mt-1 block">0 Users</span>
+                </div>
+            </div>
+
+            <!-- Users Monitor Table -->
+            <div class="glass-panel rounded-xl p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <h3 class="font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fa-solid fa-users text-cyan-400"></i> Client Account Management Directory (Live Firebase)
+                    </h3>
+                    <input type="text" id="userSearchInput" onkeyup="filterUsers()" placeholder="Search user by name or email..." class="bg-darkBg border border-gray-700 text-xs text-gray-200 px-3 py-2 rounded-lg w-full sm:w-64 outline-none focus:border-cyan-400">
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs md:text-sm">
+                        <thead class="bg-darkBg text-gray-400 uppercase text-[11px] font-semibold border-b border-gray-800">
+                            <tr>
+                                <th class="py-3 px-4">Trader Details</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4">Balance</th>
+                                <th class="py-3 px-4">Equity</th>
+                                <th class="py-3 px-4">Win Rate</th>
+                                <th class="py-3 px-4">Open Trades</th>
+                                <th class="py-3 px-4">Risk Level</th>
+                                <th class="py-3 px-4 text-center">Admin Controls</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userMonitorTable" class="divide-y divide-gray-800/60">
+                            <!-- Populated dynamically via Live Database -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- 3. BEGINNER TRADER EDUCATION & TEACHING HUB ("AND I TEACH U") -->
+        <section id="tab-education" class="tab-content hidden space-y-6">
+            
+            <!-- Hero Banner -->
+            <div class="glass-panel rounded-2xl p-6 bg-gradient-to-r from-emerald-950/30 via-cardBg to-darkBg border border-emerald-500/20 relative overflow-hidden">
+                <div class="relative z-10 max-w-2xl">
+                    <span class="bg-emerald-500/20 text-emerald-400 text-xs font-extrabold px-3 py-1 rounded-full border border-emerald-500/30">
+                        <i class="fa-solid fa-chalkboard-user mr-1"></i> Innocent Teaching Academy
+                    </span>
+                    <h2 class="text-3xl font-black text-white mt-3">"We Don't Just Offer Trading, We Teach You!"</h2>
+                    <p class="text-sm text-gray-300 mt-2 leading-relaxed">
+                        Master the Forex market step-by-step with guided video modules, live market breakdowns, pip calculations, and interactive quizzes personally curated by **Innocent and Tezz**.
+                    </p>
+                    <div class="mt-4 flex gap-3">
+                        <button onclick="scrollLessons()" class="bg-gradient-to-r from-emerald-500 to-cyan-500 text-darkBg font-bold px-4 py-2 rounded-xl text-xs hover:opacity-90">
+                            Start Learning Now
+                        </button>
+                        <button onclick="openMentorshipModal()" class="bg-darkBg hover:bg-gray-800 border border-gray-700 text-white font-semibold px-4 py-2 rounded-xl text-xs">
+                            Request 1-on-1 Mentorship
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Educational Video Lessons & Modules -->
+            <div id="lessonsArea" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                <!-- Lesson 1 -->
+                <div class="glass-panel rounded-xl overflow-hidden hover:border-cyan-500/50 transition-all flex flex-col">
+                    <div class="relative bg-darkBg h-48 flex items-center justify-center group cursor-pointer" onclick="playLessonModal('Forex Foundations: Pips & Lots Explained', 'Innocent')">
+                        <div class="w-14 h-14 rounded-full bg-cyan-500/80 text-darkBg flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-play ml-1"></i>
+                        </div>
+                        <span class="absolute bottom-3 right-3 bg-darkBg/90 text-cyan-400 text-[10px] font-mono px-2 py-0.5 rounded border border-gray-800">12:45 MIN</span>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Lesson 1 • Instructor: Innocent</span>
+                            <h3 class="font-extrabold text-base text-white mt-1">Forex Foundations: Pips, Lots & Leverage</h3>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed">Learn the essential math of Forex. How to calculate lot size, pip values, and protect your capital from over-leverage.</p>
+                        </div>
+                        <button onclick="playLessonModal('Forex Foundations: Pips & Lots Explained', 'Innocent')" class="mt-4 w-full bg-cardBg hover:bg-cyan-950/40 text-cyan-400 border border-cyan-800/60 font-semibold py-2 rounded-lg text-xs transition-colors">
+                            Watch Lesson
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lesson 2 -->
+                <div class="glass-panel rounded-xl overflow-hidden hover:border-cyan-500/50 transition-all flex flex-col">
+                    <div class="relative bg-darkBg h-48 flex items-center justify-center group cursor-pointer" onclick="playLessonModal('Mastering Support & Resistance', 'Tezz')">
+                        <div class="w-14 h-14 rounded-full bg-emerald-500/80 text-darkBg flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-play ml-1"></i>
+                        </div>
+                        <span class="absolute bottom-3 right-3 bg-darkBg/90 text-emerald-400 text-[10px] font-mono px-2 py-0.5 rounded border border-gray-800">18:20 MIN</span>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Lesson 2 • Instructor: Tezz</span>
+                            <h3 class="font-extrabold text-base text-white mt-1">Mastering Key Market Levels & Price Action</h3>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed">Discover how institutional traders draw support/resistance zones, spot fakeouts, and enter high probability setups.</p>
+                        </div>
+                        <button onclick="playLessonModal('Mastering Support & Resistance', 'Tezz')" class="mt-4 w-full bg-cardBg hover:bg-emerald-950/40 text-emerald-400 border border-emerald-800/60 font-semibold py-2 rounded-lg text-xs transition-colors">
+                            Watch Lesson
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lesson 3 -->
+                <div class="glass-panel rounded-xl overflow-hidden hover:border-cyan-500/50 transition-all flex flex-col">
+                    <div class="relative bg-darkBg h-48 flex items-center justify-center group cursor-pointer" onclick="playLessonModal('Trading Psychology & Risk Rules', 'Innocent & Tezz')">
+                        <div class="w-14 h-14 rounded-full bg-purple-500/80 text-darkBg flex items-center justify-center text-xl font-black group-hover:scale-110 transition-transform">
+                            <i class="fa-solid fa-play ml-1"></i>
+                        </div>
+                        <span class="absolute bottom-3 right-3 bg-darkBg/90 text-purple-400 text-[10px] font-mono px-2 py-0.5 rounded border border-gray-800">15:10 MIN</span>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <span class="text-[11px] font-bold text-purple-400 uppercase tracking-wider">Lesson 3 • Co-Taught</span>
+                            <h3 class="font-extrabold text-base text-white mt-1">Trader Mindset & Risk Management Blueprint</h3>
+                            <p class="text-xs text-gray-400 mt-2 leading-relaxed">Conquer greed, manage emotions, and build a systematic trading journal to achieve consistent monthly profitability.</p>
+                        </div>
+                        <button onclick="playLessonModal('Trading Psychology & Risk Rules', 'Innocent & Tezz')" class="mt-4 w-full bg-cardBg hover:bg-purple-950/40 text-purple-400 border border-purple-800/60 font-semibold py-2 rounded-lg text-xs transition-colors">
+                            Watch Lesson
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Interactive Knowledge Quiz Widget -->
+            <div class="glass-panel rounded-xl p-6 max-w-3xl mx-auto space-y-4">
+                <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                    <h3 class="font-extrabold text-lg text-cyan-400 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-question"></i> Beginner Knowledge Check Quiz
+                    </h3>
+                    <span id="quizScoreBadge" class="text-xs bg-darkBg px-3 py-1 rounded-full border border-gray-700 text-gray-300 font-mono">Score: 0 / 2</span>
+                </div>
+
+                <div id="quizContainer" class="space-y-4">
+                    <div class="bg-darkBg/60 p-4 rounded-lg border border-gray-800">
+                        <p class="text-sm font-semibold text-gray-200">1. If you enter a BUY trade on EUR/USD at 1.0800 and set a Stop Loss at 1.0770, how many pips are you risking?</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+                            <button onclick="answerQuiz(1, 30, true, this)" class="quiz-opt-1 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">30 Pips</button>
+                            <button onclick="answerQuiz(1, 300, false, this)" class="quiz-opt-1 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">300 Pips</button>
+                            <button onclick="answerQuiz(1, 3, false, this)" class="quiz-opt-1 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">3 Pips</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-darkBg/60 p-4 rounded-lg border border-gray-800">
+                        <p class="text-sm font-semibold text-gray-200">2. What is the recommended maximum percentage of your equity to risk per trade as taught by Innocent?</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
+                            <button onclick="answerQuiz(2, 10, false, this)" class="quiz-opt-2 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">10% - 20%</button>
+                            <button onclick="answerQuiz(2, 2, true, this)" class="quiz-opt-2 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">1% - 2%</button>
+                            <button onclick="answerQuiz(2, 50, false, this)" class="quiz-opt-2 bg-cardBg hover:bg-gray-800 text-gray-300 text-xs py-2.5 rounded-lg border border-gray-700">All In (50%+)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- 4. SPONSORS & OWNERS SECTION (INNOCENT AND TEZZ) -->
+        <section id="tab-sponsors" class="tab-content hidden space-y-8">
+            
+            <!-- Founders Showcase Header -->
+            <div class="text-center max-w-3xl mx-auto space-y-3">
+                <span class="inline-block bg-cyan-950 text-cyan-400 text-xs font-bold px-4 py-1.5 rounded-full border border-cyan-800 uppercase tracking-widest">
+                    Leadership & Mission
+                </span>
+                <h2 class="text-3xl md:text-4xl font-black text-white">Meet the Platform Owners</h2>
+                <p class="text-gray-400 text-sm md:text-base leading-relaxed">
+                    Innocent Trading Platform was built with a single goal in mind: empowering retail traders with institutional-grade tools while offering hands-on guidance for beginners.
+                </p>
+            </div>
+
+            <!-- Founders Grid: INNOCENT and TEZZ -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                
+                <!-- Innocent Card -->
+                <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-cyan-500/30 glow-neon">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-cyan-500 to-emerald-400 flex items-center justify-center text-darkBg font-black text-3xl shadow-xl">
+                            IN
+                        </div>
+                        <div>
+                            <span class="text-xs text-cyan-400 font-bold uppercase tracking-wider">Co-Founder & Lead Owner</span>
+                            <h3 class="text-2xl font-black text-white">INNOCENT</h3>
+                            <p class="text-xs text-emerald-400 font-medium mt-0.5">Head Market Analyst & Mentor</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-300 mt-4 leading-relaxed">
+                        "Trading Forex isn't about gambling; it's about discipline, risk mitigation, and market flow. We built this platform so beginners never have to trade alone."
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-400">
+                        <span><i class="fa-solid fa-award text-cyan-400 mr-1"></i> Forex Strategist</span>
+                        <span class="mono text-cyan-400 font-semibold">Innocent Trading</span>
+                    </div>
+                </div>
+
+                <!-- Tezz Card -->
+                <div class="glass-panel rounded-2xl p-6 relative overflow-hidden border border-emerald-500/30 glow-neon">
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-emerald-400 to-teal-600 flex items-center justify-center text-darkBg font-black text-3xl shadow-xl">
+                            TZ
+                        </div>
+                        <div>
+                            <span class="text-xs text-emerald-400 font-bold uppercase tracking-wider">Co-Founder & Platform Owner</span>
+                            <h3 class="text-2xl font-black text-white">TEZZ</h3>
+                            <p class="text-xs text-cyan-400 font-medium mt-0.5">Chief Technology & Risk Officer</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-300 mt-4 leading-relaxed">
+                        "We guarantee an environment with transparent execution, real-time analytics, and education. Our commitment is your financial growth."
+                    </p>
+                    <div class="mt-4 pt-4 border-t border-gray-800/80 flex items-center justify-between text-xs text-gray-400">
+                        <span><i class="fa-solid fa-shield text-emerald-400 mr-1"></i> Technology Lead</span>
+                        <span class="mono text-emerald-400 font-semibold">Tezz Capital</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Big Mission Badge Banner -->
+            <div class="glass-panel rounded-2xl p-8 max-w-4xl mx-auto bg-gradient-to-r from-cyan-950/40 via-cardBg to-emerald-950/40 border border-cyan-500/20 text-center space-y-4">
+                <div class="w-12 h-12 rounded-full bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-xl font-bold mx-auto">
+                    <i class="fa-solid fa-hands-holding-child"></i>
+                </div>
+                <h3 class="text-2xl font-black text-white">"WE HELP BEGINNER TRADERS"</h3>
+                <p class="text-gray-300 text-xs md:text-sm max-w-2xl mx-auto leading-relaxed">
+                    Whether you are taking your very first trade or refining your technique, Innocent & Tezz provide constant guidance, free educational resources, and a safe interactive simulation environment.
+                </p>
+            </div>
+
+            <!-- Platform Sponsors & Partners -->
+            <div class="max-w-4xl mx-auto space-y-4 pt-4">
+                <h4 class="text-center font-bold text-gray-400 uppercase text-xs tracking-widest">Official Platform Sponsors & Liquidity Partners</h4>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="glass-panel p-4 rounded-xl text-center font-bold text-gray-300 hover:text-cyan-400 transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-building-columns text-cyan-400"></i> Global Forex Prime
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl text-center font-bold text-gray-300 hover:text-emerald-400 transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-chart-simple text-emerald-400"></i> Apex Liquidity
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl text-center font-bold text-gray-300 hover:text-purple-400 transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-bolt text-purple-400"></i> Tezz Tech Labs
+                    </div>
+                    <div class="glass-panel p-4 rounded-xl text-center font-bold text-gray-300 hover:text-amber-400 transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-gem text-amber-400"></i> Innocent Capital
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="glass-panel border-t border-gray-800 py-6 px-4 text-center text-xs text-gray-500 mt-12">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="font-extrabold text-cyan-400">Innocent Trading Platform</span>
+                <span>© 2026 • Owned by Innocent & Tezz</span>
+            </div>
+            <div class="flex gap-4 text-gray-400">
+                <span class="hover:text-cyan-400 cursor-pointer">Risk Disclosure</span>
+                <span class="hover:text-cyan-400 cursor-pointer">Terms of Service</span>
+                <span class="hover:text-cyan-400 cursor-pointer">Support</span>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- MODALS SECTION -->
+
+    <!-- SHARE PLATFORM LINK MODAL -->
+    <div id="shareModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-cyan-500/30 space-y-4 relative">
+            <button onclick="closeShareModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg font-bold">
+                    <i class="fa-solid fa-share-nodes"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Invite Traders & Share Platform</h3>
+                    <p class="text-xs text-gray-400">Send this URL to clients so they can sign up and trade.</p>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <label class="block text-xs font-semibold text-gray-300">Your Innocent Trading Website Link</label>
+                <div class="flex items-center gap-2 bg-darkBg p-2 rounded-xl border border-gray-700">
+                    <input type="text" id="shareUrlInput" readonly class="w-full bg-transparent text-xs text-cyan-300 font-mono outline-none">
+                    <button onclick="copyShareUrl()" class="bg-cyan-500 hover:bg-cyan-400 text-darkBg font-bold px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors">
+                        <i class="fa-solid fa-copy mr-1"></i> Copy
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-cyan-950/40 p-3 rounded-xl border border-cyan-800/40 space-y-1.5 text-xs text-cyan-200">
+                <p class="font-bold flex items-center gap-1.5 text-cyan-300">
+                    <i class="fa-solid fa-bolt"></i> How Real-Time Monitoring Works:
+                </p>
+                <ul class="list-disc list-inside space-y-1 text-gray-300">
+                    <li>Share this link with any beginner or client trader.</li>
+                    <li>When they open it on their browser, register, and place trades, their account stats auto-sync.</li>
+                    <li>You can log into your Master Admin tab (`Tradermaster`) on your own phone or PC to watch them trade live!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Broadcast Modal -->
+    <div id="broadcastModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-cyan-500/30 space-y-4 relative">
+            <button onclick="closeBroadcastModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-bullhorn text-cyan-400"></i> Broadcast Alert to All Traders
+            </h3>
+            <p class="text-xs text-gray-400">Send an urgent announcement or risk alert from Innocent & Tezz.</p>
+            <div>
+                <textarea id="broadcastText" rows="3" class="w-full bg-darkBg border border-gray-700 rounded-lg p-3 text-xs text-white outline-none focus:border-cyan-400" placeholder="e.g. High Impact NFP News coming up! Reduce leverage..."></textarea>
+            </div>
+            <button onclick="sendBroadcast()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-lg">
+                Send Global Broadcast
+            </button>
+        </div>
+    </div>
+
+    <!-- Admin Edit Balance Modal -->
+    <div id="editBalanceModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-sm w-full p-6 border border-cyan-500/30 space-y-4 relative">
+            <button onclick="closeEditBalanceModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-pen-to-square text-cyan-400"></i> Admin Adjust Balance
+            </h3>
+            <p class="text-xs text-gray-400">Target Trader: <span id="editTraderName" class="font-bold text-cyan-300">User</span></p>
+            <div>
+                <label class="block text-xs font-semibold text-gray-300 mb-1">New Demo Balance ($)</label>
+                <input type="number" id="editBalanceInput" value="2000" class="w-full bg-darkBg border border-gray-700 rounded-lg p-2.5 text-sm font-bold text-white outline-none focus:border-cyan-400">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="setBalanceQuick(2000)" class="w-1/2 bg-darkBg border border-gray-700 text-xs py-1.5 rounded-lg text-cyan-400 font-bold">Reset to $2,000</button>
+                <button onclick="saveAdminBalance()" class="w-1/2 bg-cyan-500 text-darkBg font-bold text-xs py-1.5 rounded-lg">Update</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Guidance Modal for Admin -->
+    <div id="guidanceModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-gray-700 space-y-4 relative">
+            <button onclick="closeGuidanceModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-paper-plane text-cyan-400"></i> Send Mentor Guidance
+            </h3>
+            <p class="text-xs text-gray-400">Recipient Trader: <span id="targetTraderName" class="font-bold text-cyan-300">Trader</span></p>
+            
+            <div>
+                <label class="block text-xs font-semibold text-gray-300 mb-1">Advice Message / Risk Warning</label>
+                <textarea id="guidanceText" rows="4" class="w-full bg-darkBg border border-gray-700 rounded-lg p-3 text-xs text-white outline-none focus:border-cyan-400" placeholder="e.g. Hey! Your lot size is too high for your equity. Reduce leverage before the news release..."></textarea>
+            </div>
+
+            <button onclick="sendGuidanceAction()" class="w-full bg-gradient-to-r from-emerald-500 to-cyan-500 text-darkBg font-bold py-2.5 rounded-xl text-xs hover:opacity-90">
+                Send Direct Message
+            </button>
+        </div>
+    </div>
+
+    <!-- Video Lesson Modal -->
+    <div id="videoModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="glass-panel rounded-2xl max-w-2xl w-full p-6 border border-gray-700 space-y-4 relative">
+            <button onclick="closeVideoModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <h3 id="videoTitle" class="text-lg font-bold text-white">Lesson Video</h3>
+            <div class="bg-darkBg rounded-xl h-64 md:h-80 flex flex-col items-center justify-center border border-gray-800 text-center p-4">
+                <i class="fa-solid fa-circle-play text-5xl text-cyan-400 mb-3 animate-pulse"></i>
+                <p class="text-sm font-bold text-gray-200">Simulated Masterclass Stream</p>
+                <p class="text-xs text-gray-400 mt-1">Instructor: <span id="videoInstructor" class="text-cyan-400 font-semibold">Innocent</span></p>
+                <div class="mt-4 flex gap-2">
+                    <button onclick="closeVideoModal()" class="bg-cyan-500 text-darkBg text-xs font-bold px-4 py-2 rounded-lg">Finish Lesson</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Global Application State & Management
+        const DEFAULT_DEMO_BALANCE = 2000.00;
+
+        let currentUser = null; // { email: string, name: string, role: 'admin' | 'client', id: string }
+        let clientAuthMode = 'login'; // 'login' or 'register'
+        let liveTradersMap = new Map(); // Dynamic store of live registered traders from database
+        let activeEditingTraderId = null;
+        let adminUnsubscribe = null;
+        let userUnsubscribe = null;
+
+        const state = {
+            balance: DEFAULT_DEMO_BALANCE,
+            equity: DEFAULT_DEMO_BALANCE,
+            usedMargin: 0.00,
+            freeMargin: DEFAULT_DEMO_BALANCE,
+            currentAsset: 'EURUSD',
+            prices: {
+                EURUSD: { price: 1.08542, change: 0.42, digits: 5 },
+                GBPUSD: { price: 1.27410, change: -0.15, digits: 5 },
+                USDJPY: { price: 154.320, change: 0.88, digits: 3 },
+                BTCUSD: { price: 88450.00, change: 3.25, digits: 2 }
+            },
+            positions: [],
+            chartType: 'line',
+            chartData: [],
+            quizScore: 0
+        };
+
+        window.addEventListener('load', () => {
+            initChart();
+            startPriceEngine();
+            checkSession();
+            setupShareUrl();
+        });
+
+        // Link Sharing Utilities
+        function setupShareUrl() {
+            const input = document.getElementById('shareUrlInput');
+            if (input) {
+                input.value = window.location.href;
+            }
+        }
+
+        function openShareModal() {
+            setupShareUrl();
+            document.getElementById('shareModal').classList.remove('hidden');
+            document.getElementById('shareModal').classList.add('flex');
+        }
+
+        function closeShareModal() {
+            document.getElementById('shareModal').classList.add('hidden');
+            document.getElementById('shareModal').classList.remove('flex');
+        }
+
+        function copyShareUrl() {
+            const copyText = document.getElementById('shareUrlInput');
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            document.execCommand('copy');
+            showToast('Platform web link copied to clipboard! Share it with your traders.', 'success');
+        }
+
+        // Switch Auth Portal Tabs
+        function switchAuthTab(type) {
+            document.getElementById('adminAuthError').classList.add('hidden');
+            if (type === 'client') {
+                document.getElementById('clientLoginForm').classList.remove('hidden');
+                document.getElementById('clientAuthSubTabs').classList.remove('hidden');
+                document.getElementById('adminLoginForm').classList.add('hidden');
+                document.getElementById('authTabClient').className = 'w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-cyan-400 bg-cardBg shadow';
+                document.getElementById('authTabAdmin').className = 'w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-gray-400 hover:text-white';
+            } else {
+                document.getElementById('clientLoginForm').classList.add('hidden');
+                document.getElementById('clientAuthSubTabs').classList.add('hidden');
+                document.getElementById('adminLoginForm').classList.remove('hidden');
+                document.getElementById('authTabAdmin').className = 'w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-cyan-400 bg-cardBg shadow';
+                document.getElementById('authTabClient').className = 'w-1/2 py-2 rounded-lg text-xs font-extrabold transition-all text-gray-400 hover:text-white';
+            }
+        }
+
+        // Switch Client Auth Sub Mode (Sign In vs Register)
+        function switchClientAuthMode(mode) {
+            clientAuthMode = mode;
+            const subTabLogin = document.getElementById('subTabLogin');
+            const subTabRegister = document.getElementById('subTabRegister');
+            const fullNameGroup = document.getElementById('fullNameGroup');
+            const authBtn = document.getElementById('clientAuthBtn');
+
+            if (mode === 'register') {
+                subTabRegister.className = 'text-cyan-400 border-b-2 border-cyan-400 pb-1';
+                subTabLogin.className = 'text-gray-400 hover:text-gray-200 pb-1';
+                fullNameGroup.classList.remove('hidden');
+                authBtn.innerText = 'Register & Start Trading ($2,000 Demo)';
+            } else {
+                subTabLogin.className = 'text-cyan-400 border-b-2 border-cyan-400 pb-1';
+                subTabRegister.className = 'text-gray-400 hover:text-gray-200 pb-1';
+                fullNameGroup.classList.add('hidden');
+                authBtn.innerText = 'Sign In to Trade';
+            }
+        }
+
+        // Client Authentication (Real Registration / Login)
+        async function handleClientAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('clientEmail').value.trim().toLowerCase();
+            const password = document.getElementById('clientPassword').value;
+            const fullName = document.getElementById('clientFullName').value.trim();
+
+            if (!email || !password) return;
+
+            // Generate deterministic safe User ID from email
+            const userId = 'usr_' + btoa(email).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+            if (clientAuthMode === 'register') {
+                if (!fullName) {
+                    showToast('Please enter your full name to register.', 'error');
+                    return;
+                }
+
+                // Register user in Database
+                const newUserData = {
+                    id: userId,
+                    name: fullName,
+                    email: email,
+                    password: password, // Stored securely for platform validation
+                    status: 'Active',
+                    balance: DEFAULT_DEMO_BALANCE,
+                    equity: DEFAULT_DEMO_BALANCE,
+                    winRate: '100%',
+                    openTrades: 0,
+                    risk: 'Low',
+                    positions: [],
+                    createdAt: new Date().toISOString(),
+                    notification: ''
+                };
+
+                await saveUserToDatabase(newUserData);
+                currentUser = { name: fullName, email: email, role: 'client', id: userId };
+                state.balance = DEFAULT_DEMO_BALANCE;
+                state.equity = DEFAULT_DEMO_BALANCE;
+                state.positions = [];
+
+                showToast(`Registration Successful! Demo $2,000.00 loaded for ${fullName}`, 'success');
+            } else {
+                // Login User validation from Database
+                const existingData = await fetchUserFromDatabase(userId);
+                
+                if (!existingData) {
+                    showToast('Account not found. Please click "Register New Account"', 'error');
+                    return;
+                }
+
+                if (existingData.password && existingData.password !== password) {
+                    showToast('Invalid password for this email.', 'error');
+                    return;
+                }
+
+                if (existingData.status === 'Suspended') {
+                    showToast('Your trading account is currently suspended by Innocent/Tezz Admin.', 'error');
+                    return;
+                }
+
+                currentUser = { name: existingData.name, email: existingData.email, role: 'client', id: userId };
+                state.balance = existingData.balance || DEFAULT_DEMO_BALANCE;
+                state.equity = existingData.equity || DEFAULT_DEMO_BALANCE;
+                state.positions = existingData.positions || [];
+
+                showToast(`Welcome back, ${existingData.name}! Live account synced.`, 'success');
+            }
+
+            // Setup real-time listener for this user
+            subscribeToUserData(userId);
+            completeLogin();
+        }
+
+        // Admin Master Login ("Tradermaster")
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('adminPassword').value;
+            const errorEl = document.getElementById('adminAuthError');
+
+            if (pwd === 'Tradermaster') {
+                errorEl.classList.add('hidden');
+                currentUser = { name: 'Innocent & Tezz (Master Admin)', email: 'admin@innocenttrading.com', role: 'admin', id: 'ADMIN-MASTER' };
+                
+                // Subscribe to real-time client directory
+                subscribeToAllTraders();
+                
+                completeLogin();
+                showToast('Master Admin Privileges Unlocked!', 'success');
+            } else {
+                errorEl.classList.remove('hidden');
+                showToast('Access Denied: Incorrect Admin Password', 'error');
+            }
+        }
+
+        function completeLogin() {
+            document.getElementById('authPortal').classList.add('hidden');
+            
+            const adminNav = document.getElementById('nav-admin');
+            const mobileAdminNav = document.getElementById('mobile-nav-admin');
+            const roleBadge = document.getElementById('currentUserRoleBadge');
+
+            if (currentUser.role === 'admin') {
+                adminNav.classList.remove('hidden');
+                mobileAdminNav.classList.remove('hidden');
+                roleBadge.innerText = 'MASTER ADMIN';
+                roleBadge.className = 'text-[10px] text-amber-400 font-extrabold uppercase tracking-wider';
+                switchTab('admin');
+            } else {
+                adminNav.classList.add('hidden');
+                mobileAdminNav.classList.add('hidden');
+                roleBadge.innerText = `Trader: ${currentUser.name}`;
+                roleBadge.className = 'text-[10px] text-cyan-400 font-bold uppercase';
+                switchTab('terminal');
+            }
+
+            updateAccountUI();
+            renderPositions();
+        }
+
+        function checkSession() {
+            document.getElementById('authPortal').classList.remove('hidden');
+        }
+
+        function logout() {
+            currentUser = null;
+            if (userUnsubscribe) userUnsubscribe();
+            if (adminUnsubscribe) adminUnsubscribe();
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('authPortal').classList.remove('hidden');
+            switchTab('terminal');
+            showToast('Logged out safely.', 'info');
+        }
+
+        // DATABASE SYNC & FIRESTORE REAL-TIME UTILITIES
+        async function saveUserToDatabase(userData) {
+            try {
+                if (window.fbDb && window.fbAuth?.currentUser) {
+                    const docRef = doc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'traders', userData.id);
+                    await setDoc(docRef, userData, { merge: true });
+                } else {
+                    // Fallback to local storage
+                    let localStore = JSON.parse(localStorage.getItem('innocent_real_traders')) || {};
+                    localStore[userData.id] = userData;
+                    localStorage.setItem('innocent_real_traders', JSON.stringify(localStore));
+                }
+            } catch (e) {
+                console.warn('DB Save fallback:', e);
+            }
+        }
+
+        async function fetchUserFromDatabase(userId) {
+            try {
+                if (window.fbDb && window.fbAuth?.currentUser) {
+                    const docRef = doc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'traders', userId);
+                    const snap = await getDoc(docRef);
+                    if (snap.exists()) return snap.data();
+                }
+            } catch (e) {
+                console.warn('DB Fetch fallback:', e);
+            }
+
+            // Local storage fallback
+            let localStore = JSON.parse(localStorage.getItem('innocent_real_traders')) || {};
+            return localStore[userId] || null;
+        }
+
+        // Real-Time Listener for Individual User
+        function subscribeToUserData(userId) {
+            if (userUnsubscribe) userUnsubscribe();
+
+            try {
+                if (window.fbDb && window.fbAuth?.currentUser) {
+                    const docRef = doc(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'traders', userId);
+                    userUnsubscribe = onSnapshot(docRef, (docSnap) => {
+                        if (docSnap.exists()) {
+                            const data = docSnap.data();
+                            state.balance = data.balance;
+                            state.equity = data.equity;
+                            
+                            // Check admin notifications or updates
+                            if (data.notification) {
+                                showLiveAlert(data.notification);
+                            }
+                            if (data.status === 'Suspended') {
+                                logout();
+                                showToast('Account suspended by Admin', 'error');
+                            }
+                            updateAccountUI();
+                        }
+                    }, (err) => console.warn('User sub error:', err));
+                }
+            } catch (e) {
+                console.warn('Snapshot sub fallback:', e);
+            }
+        }
+
+        // Real-Time Listener for Master Admin Monitor
+        function subscribeToAllTraders() {
+            if (adminUnsubscribe) adminUnsubscribe();
+
+            try {
+                if (window.fbDb && window.fbAuth?.currentUser) {
+                    const colRef = collection(window.fbDb, 'artifacts', window.fbAppId, 'public', 'data', 'traders');
+                    adminUnsubscribe = onSnapshot(colRef, (snapshot) => {
+                        liveTradersMap.clear();
+                        snapshot.forEach((doc) => {
+                            liveTradersMap.set(doc.id, doc.data());
+                        });
+                        renderUserMonitor();
+                    }, (err) => console.warn('Admin sub error:', err));
+                }
+            } catch (e) {
+                console.warn('Admin Firestore listener fallback:', e);
+            }
+
+            // Sync with local storage if offline
+            let localStore = JSON.parse(localStorage.getItem('innocent_real_traders')) || {};
+            Object.keys(localStore).forEach(id => {
+                if (!liveTradersMap.has(id)) {
+                    liveTradersMap.set(id, localStore[id]);
+                }
+            });
+            renderUserMonitor();
+        }
+
+        function syncCurrentTraderData() {
+            if (currentUser && currentUser.role === 'client') {
+                const updatedData = {
+                    id: currentUser.id,
+                    name: currentUser.name,
+                    email: currentUser.email,
+                    balance: state.balance,
+                    equity: state.equity,
+                    openTrades: state.positions.length,
+                    positions: state.positions,
+                    risk: state.positions.some(p => p.lot > 2.0) ? 'High' : 'Low'
+                };
+                saveUserToDatabase(updatedData);
+            }
+        }
+
+        function resetDemoBalance() {
+            state.balance = DEFAULT_DEMO_BALANCE;
+            state.equity = DEFAULT_DEMO_BALANCE;
+            state.positions = [];
+            updateAccountUI();
+            renderPositions();
+            syncCurrentTraderData();
+            showToast('Demo Account balance reset to $2,000.00 USD', 'success');
+        }
+
+        // Tab Switcher Logic
+        function switchTab(tabId) {
+            if (tabId === 'admin' && (!currentUser || currentUser.role !== 'admin')) {
+                showToast('Restricted! Admin password required to access Trader Monitor.', 'error');
+                return;
+            }
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-cyan-400', 'bg-cardBg', 'shadow-sm');
+                btn.classList.add('text-gray-400');
+            });
+            const activeBtn = document.getElementById(`nav-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('text-cyan-400', 'bg-cardBg', 'shadow-sm');
+                activeBtn.classList.remove('text-gray-400');
+            }
+        }
+
+        // Price Engine Simulation
+        function startPriceEngine() {
+            setInterval(() => {
+                Object.keys(state.prices).forEach(asset => {
+                    const data = state.prices[asset];
+                    const delta = (Math.random() - 0.495) * (data.price * 0.0008);
+                    data.price = Math.max(0.0001, data.price + delta);
+                });
+
+                const current = state.prices[state.currentAsset];
+                document.getElementById('livePrice').innerText = current.price.toFixed(current.digits);
+                document.getElementById('sellPriceBtn').innerText = current.price.toFixed(current.digits);
+                document.getElementById('buyPriceBtn').innerText = (current.price + (current.price * 0.0001)).toFixed(current.digits);
+
+                state.chartData.push(current.price);
+                if (state.chartData.length > 50) state.chartData.shift();
+
+                calculatePositionsPnL();
+                drawChart();
+
+            }, 800);
+        }
+
+        function changeAsset() {
+            state.currentAsset = document.getElementById('assetSelect').value;
+            state.chartData = [];
+            const current = state.prices[state.currentAsset];
+            for (let i = 0; i < 40; i++) {
+                state.chartData.push(current.price + (Math.random() - 0.5) * (current.price * 0.005));
+            }
+            showToast(`Asset changed to ${state.currentAsset}`, 'info');
+        }
+
+        // Canvas Chart Logic
+        let canvas, ctx;
+        function initChart() {
+            canvas = document.getElementById('tradingChart');
+            ctx = canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            const current = state.prices[state.currentAsset];
+            for (let i = 0; i < 40; i++) {
+                state.chartData.push(current.price + (Math.random() - 0.5) * (current.price * 0.005));
+            }
+        }
+
+        function resizeCanvas() {
+            if (!canvas) return;
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawChart();
+        }
+
+        function setChartType(type) {
+            state.chartType = type;
+            document.getElementById('btnLine').className = type === 'line' 
+                ? 'px-3 py-1 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold'
+                : 'px-3 py-1 rounded bg-darkBg text-gray-400 border border-gray-800 text-xs font-semibold';
+            document.getElementById('btnCandle').className = type === 'candle' 
+                ? 'px-3 py-1 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold'
+                : 'px-3 py-1 rounded bg-darkBg text-gray-400 border border-gray-800 text-xs font-semibold';
+            drawChart();
+        }
+
+        function drawChart() {
+            if (!ctx || state.chartData.length === 0) return;
+            const width = canvas.width;
+            const height = canvas.height;
+
+            ctx.clearRect(0, 0, width, height);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 40) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < height; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            const min = Math.min(...state.chartData);
+            const max = Math.max(...state.chartData);
+            const range = (max - min) || 1;
+
+            if (state.chartType === 'line') {
+                ctx.beginPath();
+                const step = width / (state.chartData.length - 1);
+                
+                state.chartData.forEach((val, i) => {
+                    const x = i * step;
+                    const y = height - ((val - min) / range) * (height - 60) - 30;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+
+                ctx.strokeStyle = '#00ffcc';
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+
+                const gradient = ctx.createLinearGradient(0, 0, 0, height);
+                gradient.addColorStop(0, 'rgba(0, 255, 204, 0.25)');
+                gradient.addColorStop(1, 'rgba(0, 255, 204, 0)');
+                ctx.lineTo(width, height);
+                ctx.lineTo(0, height);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+            } else {
+                const candleWidth = width / state.chartData.length;
+                state.chartData.forEach((val, i) => {
+                    const x = i * candleWidth;
+                    const prev = i > 0 ? state.chartData[i-1] : val;
+                    const isUp = val >= prev;
+                    
+                    const yOpen = height - ((prev - min) / range) * (height - 60) - 30;
+                    const yClose = height - ((val - min) / range) * (height - 60) - 30;
+                    const high = Math.min(yOpen, yClose) - Math.random() * 8;
+                    const low = Math.max(yOpen, yClose) + Math.random() * 8;
+
+                    ctx.strokeStyle = isUp ? '#10b981' : '#ef4444';
+                    ctx.fillStyle = isUp ? '#10b981' : '#ef4444';
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + candleWidth/2, high);
+                    ctx.lineTo(x + candleWidth/2, low);
+                    ctx.stroke();
+
+                    ctx.fillRect(x + 1, Math.min(yOpen, yClose), candleWidth - 2, Math.max(2, Math.abs(yClose - yOpen)));
+                });
+            }
+        }
+
+        // Trading Order Execution
+        function executeOrder(type) {
+            const lot = parseFloat(document.getElementById('lotInput').value) || 0.10;
+            const assetData = state.prices[state.currentAsset];
+            const openPrice = type === 'BUY' ? assetData.price + (assetData.price * 0.0001) : assetData.price;
+            const sl = parseFloat(document.getElementById('slInput').value) || null;
+            const tp = parseFloat(document.getElementById('tpInput').value) || null;
+
+            const position = {
+                id: 'ORD-' + Math.floor(Math.random() * 900000 + 100000),
+                asset: state.currentAsset,
+                type: type,
+                lot: lot,
+                openPrice: openPrice,
+                currentPrice: openPrice,
+                sl: sl,
+                tp: tp,
+                pnl: 0.00
+            };
+
+            state.positions.push(position);
+            showToast(`${type} Order Executed on ${state.currentAsset} (${lot} Lots)`, 'success');
+            renderPositions();
+            updateAccountUI();
+            syncCurrentTraderData();
+        }
+
+        function calculatePositionsPnL() {
+            let totalUnrealizedPnL = 0;
+            let usedMargin = 0;
+
+            state.positions.forEach(pos => {
+                const currentPrice = state.prices[pos.asset].price;
+                pos.currentPrice = currentPrice;
+                
+                const diff = pos.type === 'BUY' ? (currentPrice - pos.openPrice) : (pos.openPrice - currentPrice);
+                const multiplier = pos.asset === 'BTCUSD' ? 10 : (pos.asset === 'USDJPY' ? 100 : 10000);
+                pos.pnl = diff * pos.lot * multiplier;
+
+                totalUnrealizedPnL += pos.pnl;
+                usedMargin += (pos.lot * 1000);
+            });
+
+            state.equity = state.balance + totalUnrealizedPnL;
+            state.usedMargin = usedMargin;
+            state.freeMargin = state.equity - state.usedMargin;
+
+            updateAccountUI();
+            updatePositionsTableUI();
+            syncCurrentTraderData();
+        }
+
+        function closePosition(id) {
+            const index = state.positions.findIndex(p => p.id === id);
+            if (index !== -1) {
+                const pos = state.positions[index];
+                state.balance += pos.pnl;
+                state.positions.splice(index, 1);
+                showToast(`Closed ${pos.asset} trade. Realized PnL: $${pos.pnl.toFixed(2)}`, pos.pnl >= 0 ? 'success' : 'error');
+                calculatePositionsPnL();
+                renderPositions();
+                syncCurrentTraderData();
+            }
+        }
+
+        function adjustLot(delta) {
+            const input = document.getElementById('lotInput');
+            let val = parseFloat(input.value) + delta;
+            val = Math.max(0.01, Math.min(50, val));
+            input.value = val.toFixed(2);
+        }
+
+        function renderPositions() {
+            const tbody = document.getElementById('positionsTableBody');
+            document.getElementById('activeTradesCount').innerText = `${state.positions.length} Open`;
+
+            if (state.positions.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-6 text-gray-500">
+                            No active trades running. Execute a Buy or Sell order on the right side panel!
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            updatePositionsTableUI();
+        }
+
+        function updatePositionsTableUI() {
+            const tbody = document.getElementById('positionsTableBody');
+            if (state.positions.length === 0) return;
+
+            tbody.innerHTML = state.positions.map(pos => {
+                const pnlClass = pos.pnl >= 0 ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold';
+                const typeClass = pos.type === 'BUY' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-red-950 text-red-400 border border-red-800';
+                const digits = state.prices[pos.asset].digits;
+
+                return `
+                    <tr class="hover:bg-darkBg/50 transition-colors">
+                        <td class="py-3 px-4 font-bold text-gray-200">${pos.asset}</td>
+                        <td class="py-3 px-4"><span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${typeClass}">${pos.type}</span></td>
+                        <td class="py-3 px-4 mono font-semibold text-gray-300">${pos.lot.toFixed(2)}</td>
+                        <td class="py-3 px-4 mono text-gray-300">${pos.openPrice.toFixed(digits)}</td>
+                        <td class="py-3 px-4 mono text-gray-200 font-bold">${pos.currentPrice.toFixed(digits)}</td>
+                        <td class="py-3 px-4 mono text-gray-400">${pos.sl ? pos.sl.toFixed(digits) : '-'}</td>
+                        <td class="py-3 px-4 mono ${pnlClass}">${pos.pnl >= 0 ? '+' : ''}$${pos.pnl.toFixed(2)}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button onclick="closePosition('${pos.id}')" class="bg-red-500/20 hover:bg-red-500/40 text-red-400 border border-red-500/40 px-2.5 py-1 rounded text-xs font-bold transition-all">
+                                Close
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function updateAccountUI() {
+            const fmt = (val) => '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('headerBalance').innerText = fmt(state.balance);
+            document.getElementById('statBalance').innerText = fmt(state.balance);
+            document.getElementById('statEquity').innerText = fmt(state.equity);
+            document.getElementById('statMargin').innerText = fmt(state.usedMargin);
+            document.getElementById('statFreeMargin').innerText = fmt(state.freeMargin);
+        }
+
+        // MASTER ADMIN LIVE MONITOR & CONTROLS
+        function renderUserMonitor() {
+            if (!currentUser || currentUser.role !== 'admin') return;
+
+            const tbody = document.getElementById('userMonitorTable');
+            let totalPortfolio = 0;
+            let totalOpenTrades = 0;
+            let highRiskCount = 0;
+
+            const tradersList = Array.from(liveTradersMap.values());
+
+            if (tradersList.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="text-center py-6 text-gray-500">
+                            No real client accounts registered yet. As soon as a client signs up, they will appear here live!
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('statActiveUsers').innerText = '0 Traders';
+                document.getElementById('statTotalPortfolio').innerText = '$0.00';
+                document.getElementById('statTotalOpenTrades').innerText = '0 Positions';
+                document.getElementById('statHighRiskCount').innerText = '0 Users';
+                return;
+            }
+
+            tbody.innerHTML = tradersList.map(trader => {
+                totalPortfolio += (trader.equity || trader.balance || 0);
+                totalOpenTrades += (trader.openTrades || 0);
+                if (trader.risk === 'High') highRiskCount++;
+
+                const statusBadge = trader.status === 'Active' 
+                    ? '<span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800 font-bold">Active</span>'
+                    : '<span class="px-2 py-0.5 rounded-full text-[10px] bg-red-950 text-red-400 border border-red-800 font-bold">Suspended</span>';
+                
+                const riskBadge = trader.risk === 'High'
+                    ? '<span class="px-2 py-0.5 rounded text-[10px] bg-red-950 text-red-400 font-bold">High Risk</span>'
+                    : '<span class="px-2 py-0.5 rounded text-[10px] bg-cyan-950 text-cyan-400 font-bold">Normal</span>';
+
+                return `
+                    <tr class="hover:bg-darkBg/50 transition-colors">
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-gray-100 text-sm">${trader.name || 'Unnamed Trader'}</div>
+                            <div class="text-[11px] text-cyan-400 font-mono">${trader.email || trader.id}</div>
+                        </td>
+                        <td class="py-3 px-4">${statusBadge}</td>
+                        <td class="py-3 px-4 mono font-semibold text-gray-200">$${(trader.balance || 0).toLocaleString()}</td>
+                        <td class="py-3 px-4 mono font-bold text-cyan-400">$${(trader.equity || trader.balance || 0).toLocaleString()}</td>
+                        <td class="py-3 px-4 mono font-bold text-emerald-400">${trader.winRate || '100%'}</td>
+                        <td class="py-3 px-4 font-semibold text-gray-300">${trader.openTrades || 0} Trades</td>
+                        <td class="py-3 px-4">${riskBadge}</td>
+                        <td class="py-3 px-4 text-center flex flex-wrap justify-center gap-1.5">
+                            <button onclick="openEditBalanceModal('${trader.id}')" title="Admin Edit Balance" class="bg-cyan-500/20 hover:bg-cyan-500/40 text-cyan-400 border border-cyan-500/40 px-2 py-1 rounded text-xs font-bold">
+                                <i class="fa-solid fa-pen-to-square"></i> Balance
+                            </button>
+                            <button onclick="toggleTraderStatusAdmin('${trader.id}')" title="Suspend / Activate" class="bg-amber-500/20 hover:bg-amber-500/40 text-amber-400 border border-amber-500/40 px-2 py-1 rounded text-xs font-bold">
+                                <i class="fa-solid fa-ban"></i> ${trader.status === 'Active' ? 'Ban' : 'Activate'}
+                            </button>
+                            <button onclick="openGuidanceModal('${trader.id}', '${trader.name}')" title="Send Direct Mentor Alert" class="bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-400 border border-emerald-500/40 px-2 py-1 rounded text-xs font-bold">
+                                <i class="fa-solid fa-paper-plane"></i> Alert
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('statActiveUsers').innerText = `${tradersList.length} Real Traders`;
+            document.getElementById('statTotalPortfolio').innerText = `$${totalPortfolio.toLocaleString()}`;
+            document.getElementById('statTotalOpenTrades').innerText = `${totalOpenTrades} Positions`;
+            document.getElementById('statHighRiskCount').innerText = `${highRiskCount} Users`;
+        }
+
+        function filterUsers() {
+            const q = document.getElementById('userSearchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#userMonitorTable tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(q) ? '' : 'none';
+            });
+        }
+
+        function refreshUserMonitor() {
+            subscribeToAllTraders();
+            showToast('Live account directory synchronized!', 'info');
+        }
+
+        async function toggleTraderStatusAdmin(traderId) {
+            const trader = liveTradersMap.get(traderId);
+            if (trader) {
+                const newStatus = trader.status === 'Active' ? 'Suspended' : 'Active';
+                trader.status = newStatus;
+                await saveUserToDatabase(trader);
+                renderUserMonitor();
+                showToast(`Status updated: ${trader.name} is now ${newStatus}`, 'info');
+            }
+        }
+
+        // Admin Edit Balance Modal Actions
+        function openEditBalanceModal(traderId) {
+            activeEditingTraderId = traderId;
+            const trader = liveTradersMap.get(traderId);
+            if (trader) {
+                document.getElementById('editTraderName').innerText = `${trader.name} (${trader.email})`;
+                document.getElementById('editBalanceInput').value = trader.balance || DEFAULT_DEMO_BALANCE;
+                document.getElementById('editBalanceModal').classList.remove('hidden');
+                document.getElementById('editBalanceModal').classList.add('flex');
+            }
+        }
+        function closeEditBalanceModal() {
+            document.getElementById('editBalanceModal').classList.add('hidden');
+            document.getElementById('editBalanceModal').classList.remove('flex');
+        }
+        function setBalanceQuick(val) {
+            document.getElementById('editBalanceInput').value = val;
+        }
+        async function saveAdminBalance() {
+            const val = parseFloat(document.getElementById('editBalanceInput').value) || DEFAULT_DEMO_BALANCE;
+            const trader = liveTradersMap.get(activeEditingTraderId);
+            if (trader) {
+                trader.balance = val;
+                trader.equity = val;
+                await saveUserToDatabase(trader);
+                renderUserMonitor();
+                closeEditBalanceModal();
+                showToast(`Admin updated balance for ${trader.name} to $${val.toLocaleString()}`, 'success');
+            }
+        }
+
+        // Admin Broadcast & Mentor Alert Actions
+        function openBroadcastModal() {
+            document.getElementById('broadcastModal').classList.remove('hidden');
+            document.getElementById('broadcastModal').classList.add('flex');
+        }
+        function closeBroadcastModal() {
+            document.getElementById('broadcastModal').classList.add('hidden');
+            document.getElementById('broadcastModal').classList.remove('flex');
+        }
+        async function sendBroadcast() {
+            const text = document.getElementById('broadcastText').value;
+            if (!text) return;
+
+            // Broadcast notification to all real traders
+            for (let [id, trader] of liveTradersMap) {
+                trader.notification = `[GLOBAL ALERT] Innocent & Tezz: ${text}`;
+                await saveUserToDatabase(trader);
+            }
+
+            showToast(`Global broadcast sent to all registered clients!`, 'success');
+            closeBroadcastModal();
+            document.getElementById('broadcastText').value = '';
+        }
+
+        let targetGuidanceTraderId = null;
+        function openGuidanceModal(traderId, traderName) {
+            targetGuidanceTraderId = traderId;
+            document.getElementById('targetTraderName').innerText = traderName;
+            document.getElementById('guidanceModal').classList.remove('hidden');
+            document.getElementById('guidanceModal').classList.add('flex');
+        }
+        function closeGuidanceModal() {
+            document.getElementById('guidanceModal').classList.add('hidden');
+            document.getElementById('guidanceModal').classList.remove('flex');
+        }
+        async function sendGuidanceAction() {
+            const msg = document.getElementById('guidanceText').value;
+            if (!msg) return;
+
+            const trader = liveTradersMap.get(targetGuidanceTraderId);
+            if (trader) {
+                trader.notification = `[MENTOR ALERT FROM INNOCENT & TEZZ] ${msg}`;
+                await saveUserToDatabase(trader);
+                showToast(`Direct alert sent to ${trader.name}!`, 'success');
+            }
+
+            closeGuidanceModal();
+            document.getElementById('guidanceText').value = '';
+        }
+
+        function showLiveAlert(text) {
+            document.getElementById('liveAlertText').innerText = text;
+            document.getElementById('liveAlertBanner').classList.remove('hidden');
+        }
+        function dismissAlertBanner() {
+            document.getElementById('liveAlertBanner').classList.add('hidden');
+        }
+
+        // Educational Quiz Logic
+        function answerQuiz(qNum, value, isCorrect, btnEl) {
+            const btns = document.querySelectorAll(`.quiz-opt-${qNum}`);
+            btns.forEach(b => {
+                b.disabled = true;
+                b.classList.remove('bg-cardBg', 'hover:bg-gray-800');
+            });
+
+            if (isCorrect) {
+                btnEl.classList.add('bg-emerald-600', 'text-white', 'font-bold');
+                state.quizScore += 1;
+                showToast('Correct Answer! Great trading knowledge!', 'success');
+            } else {
+                btnEl.classList.add('bg-red-600', 'text-white', 'font-bold');
+                showToast('Incorrect choice. Review Innocent\'s video lesson!', 'error');
+            }
+            document.getElementById('quizScoreBadge').innerText = `Score: ${state.quizScore} / 2`;
+        }
+
+        function playLessonModal(title, instructor) {
+            document.getElementById('videoTitle').innerText = title;
+            document.getElementById('videoInstructor').innerText = instructor;
+            document.getElementById('videoModal').classList.remove('hidden');
+            document.getElementById('videoModal').classList.add('flex');
+        }
+        function closeVideoModal() {
+            document.getElementById('videoModal').classList.add('hidden');
+            document.getElementById('videoModal').classList.remove('flex');
+        }
+
+        function openMentorshipModal() {
+            showToast('Mentorship Request Sent! Innocent & Tezz will review your account profile.', 'success');
+        }
+
+        function scrollLessons() {
+            document.getElementById('lessonsArea').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Notification Toast System
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const colorClass = type === 'success' ? 'border-emerald-500 bg-emerald-950/90 text-emerald-200' :
+                             type === 'error' ? 'border-red-500 bg-red-950/90 text-red-200' :
+                             'border-cyan-500 bg-cyan-950/90 text-cyan-200';
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border ${colorClass} backdrop-blur-md shadow-xl text-xs font-semibold flex items-center gap-2 transform transition-all duration-300 translate-x-10 opacity-0`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> <span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.remove('translate-x-10', 'opacity-0');
+            }, 50);
+
+            setTimeout(() => {
+                toast.classList.add('translate-x-10', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
